@@ -89,6 +89,7 @@ describe('Weather API Integration Tests', () => {
       temperature: expect.any(Number),
       conditions: expect.any(String),
       humidity: expect.any(Number),
+      precipProb: expect.any(Number),
       windSpeed: expect.any(Number),
       uvIndex: expect.any(Number),
     });

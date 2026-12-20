@@ -1,12 +1,12 @@
 import { WeatherStrategy } from './WeatherStrategy.js';
 
 const MOCK_PROVIDER_7_DAY_FORECAST = [
-    { date: '2026-12-03', tempMax: 24, tempMin: 14, temperature: 22.5, conditions: 'Partly Cloudy', humidity: 55, windSpeed: 16, uvIndex: 6 },
-    { date: '2026-12-04', tempMax: 26, tempMin: 15, temperature: 24.0, conditions: 'Sunny', humidity: 48, windSpeed: 12, uvIndex: 8 },
-    { date: '2026-12-05', tempMax: 21, tempMin: 13, temperature: 18.5, conditions: 'Light Rain', humidity: 72, windSpeed: 24, uvIndex: 3 },
-    { date: '2026-12-06', tempMax: 23, tempMin: 12, temperature: 20.0, conditions: 'Clear', humidity: 50, windSpeed: 14, uvIndex: 7 },
-    { date: '2026-12-07', tempMax: 25, tempMin: 14, temperature: 23.0, conditions: 'Sunny', humidity: 45, windSpeed: 11, uvIndex: 9 },
-    { date: '2026-12-08', tempMax: 22, tempMin: 14, temperature: 19.5, conditions: 'Cloudy', humidity: 60, windSpeed: 19, uvIndex: 4 },
+    { date: '2026-12-03', tempMax: 24, tempMin: 14, temperature: 22.5, conditions: 'Partly Cloudy', humidity: 55, precipProb: 20, windSpeed: 16, uvIndex: 6 },
+    { date: '2026-12-04', tempMax: 26, tempMin: 15, temperature: 24.0, conditions: 'Sunny', humidity: 48, precipProb: 10, windSpeed: 12, uvIndex: 8 },
+    { date: '2026-12-05', tempMax: 21, tempMin: 13, temperature: 18.5, conditions: 'Light Rain', humidity: 72, precipProb: 80, windSpeed: 24, uvIndex: 3 },
+    { date: '2026-12-06', tempMax: 23, tempMin: 12, temperature: 20.0, conditions: 'Clear', humidity: 50, precipProb: 5, windSpeed: 14, uvIndex: 7 },
+    { date: '2026-12-07', tempMax: 25, tempMin: 14, temperature: 23.0, conditions: 'Sunny', humidity: 45, precipProb: 0, windSpeed: 11, uvIndex: 9 },
+    { date: '2026-12-08', tempMax: 22, tempMin: 14, temperature: 19.5, conditions: 'Cloudy', humidity: 60, precipProb:  60, windSpeed: 19, uvIndex: 4 },              
     { date: '2026-12-09', tempMax: 20, tempMin: 11, temperature: 17.5, conditions: 'Showers', humidity: 78, windSpeed: 28, uvIndex: 2 },
 ];
 
