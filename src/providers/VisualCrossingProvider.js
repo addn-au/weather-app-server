@@ -83,6 +83,7 @@ export class VisualCrossingProvider extends WeatherStrategy {
                 temperature: day.temp,
                 conditions: day.conditions,
                 humidity: day.humidity,
+                precipProb: day.precipprob,
                 windSpeed: day.windspeed,
                 uvIndex: day.uvindex
             }))
