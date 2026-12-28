@@ -1,15 +1,19 @@
 import { WeatherStrategy } from './WeatherStrategy.js';
 import { WeatherApiError } from '../errors/WeatherApiError.js';
 
-// VisualCrossingProvider class that extends the WeatherStrategy
-// This class is responsible for fetching weather data from the VisualCrossing API
+/**
+ * Fetches and normalizes weather data from the VisualCrossing API.
+ * @extends WeatherStrategy
+ */
 export class VisualCrossingProvider extends WeatherStrategy {
 
-    // Constructor for VisualCrossingProvider
-    // apiKey: The API key for accessing the VisualCrossing API
-    // fetchFn: Optional custom fetch function for making HTTP requests (default is global fetch)
-    // Throws an error if the API key is not provided
-    // Initializes the provider with the API key and fetch function, and sets the base URL for the VisualCrossing API 
+    /**
+     * Creates an instance of VisualCrossingProvider and sets the API base URL.
+     *
+     * @param {string} apiKey - The API key for accessing the VisualCrossing API.
+     * @param {typeof fetch} [fetchFn=fetch] - Optional custom fetch function for making HTTP requests.
+     * @throws {Error} Throws an error if the API key is not provided.
+     */
     constructor(apiKey, fetchFn = globalThis.fetch) {
         super('visualcrossing');
         if (!apiKey) {
@@ -20,11 +24,14 @@ export class VisualCrossingProvider extends WeatherStrategy {
         this.baseUrl = 'https://weather.visualcrossing.com/VisualCrossingWebServices/rest/services/timeline';
     }
 
-    // Method to fetch weather data for a given city from the VisualCrossing API
-    // This method constructs the API URL, makes the HTTP request, handles errors, and normalizes the response data
-    // city: The name of the city for which to fetch weather data
-    // days: The number of days for which to fetch weather data (default is 1)
-    // Returns a Promise that resolves to the normalized weather data or throws a WeatherApiError in case of an error
+    /**
+     * Fetches weather data for a given city, handles HTTP errors, and normalizes the response.
+     *
+     * @param {string} city - The name of the city for which to fetch weather data.
+     * @param {number} [days=1] - The number of days for which to fetch weather data.
+     * @returns {Promise<Object>} A Promise that resolves to the normalized weather data.
+     * @throws {WeatherApiError} Throws an error if the request fails or returns an error status.
+     */
     async getWeather(city, days = 1) {
         const url = `${this.baseUrl}/${encodeURIComponent(city)}?unitGroup=metric&include=days,current&contentType=json&key=${this.apiKey}`;
         let response;
@@ -51,9 +58,13 @@ export class VisualCrossingProvider extends WeatherStrategy {
         return this.#normalize(data, days);
     }
 
-    // Private method to handle HTTP errors based on status codes
-    // This method throws a WeatherApiError with a specific message and status code based on the HTTP response status
-    // status: The HTTP status code returned from the VisualCrossing API response
+   /**
+     * Throws a WeatherApiError with a specific message based on the HTTP response status.
+     *
+     * @private
+     * @param {number} status - The HTTP status code returned from the VisualCrossing API response.
+     * @throws {WeatherApiError} Always throws with a status-specific message and status code.
+     */
     #handleHttpError(status) {
         switch (status) {
             case 400:
@@ -70,10 +81,14 @@ export class VisualCrossingProvider extends WeatherStrategy {
         }
     }
 
-    // Private method to normalize the raw data from VisualCrossing API to a standard format
-    // This method ensures that the data returned from the API is transformed into a consistent structure
-    // rawData: The raw JSON data returned from the VisualCrossing raw API response
-    // days: The number of days for which to normalize the weather data (default is 1)
+    /**
+     * Transforms raw JSON data from the VisualCrossing API into a consistent structure.
+     *
+     * @private
+     * @param {Object} rawData - The raw JSON data returned from the VisualCrossing API response.
+     * @param {number} [days=1] - The number of days for which to normalize the weather data.
+     * @returns {Object} The normalized weather data object.
+     */
     #normalize(rawData, days = 1) {
         const forecast = Array.isArray(rawData.days)
             ? rawData.days.slice(0, days).map((day) => ({
