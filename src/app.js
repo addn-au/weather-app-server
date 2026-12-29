@@ -27,8 +27,13 @@ function parseDays(rawDays) {
 export function buildApp({ weatherService }) {
     const app = Fastify({ logger: true });
 
-    // 1. Search by city name: GET /api/weather/:city?days=7
-    // Route to fetch weather data for a given city
+    /**
+     * Route to fetch weather data for a given city.
+     * @route GET /api/weather/:city
+     * @param {string} city - The name of the city for which to fetch weather data.
+     * @query {number} days - The number of days of forecast data to retrieve.
+     * @returns {Promise<Object>} A promise resolving to an object containing the source of the data ('cache' or 'provider') and the weather data itself.
+     */
     app.get('/api/weather/:city', async (request, reply) => {
         const { city } = request.params;
         if (!city || city.trim() === '') {
@@ -40,7 +45,12 @@ export function buildApp({ weatherService }) {
         return reply.code(200).send(result);
     });
 
-    // Centralized error handler
+    /**
+     * Centralized error handler for the Fastify application.
+     * @param {Error} error - The error object.
+     * @param {Object} request - The request object.
+     * @param {Object} reply - The reply object.
+     */
     app.setErrorHandler((error, request, reply) => {
         if (error instanceof WeatherApiError) {
             return reply.code(error.statusCode).send({
