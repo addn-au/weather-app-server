@@ -1,7 +1,11 @@
 import Fastify from 'fastify';
 import { WeatherApiError } from './errors/WeatherApiError.js';
 
-// Helper function to parse and validate the "days" query parameter
+/**
+ * Parses and validates the "days" query parameter.
+ * @param {string} rawDays - The raw value of the "days" query parameter.
+ * @returns {number} The validated number of days.
+ */
 function parseDays(rawDays) {
     const days = rawDays === undefined ? 1 : Number(rawDays);
     if (!Number.isInteger(days) || days < 1 || days > 7) {
@@ -14,8 +18,12 @@ function parseDays(rawDays) {
     return days;
 }
 
-// Build and configure the Fastify application
-// This function takes a weatherService instance as a dependency and sets up the routes and error handling
+/**
+ * Builds and configures the Fastify application.
+ * @param {Object} param0 - The configuration options.
+ * @param {WeatherService} param0.weatherService - The weather service instance.
+ * @returns {FastifyInstance} The configured Fastify instance.
+ */
 export function buildApp({ weatherService }) {
     const app = Fastify({ logger: true });
 
