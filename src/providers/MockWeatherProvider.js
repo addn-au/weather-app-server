@@ -1,6 +1,6 @@
 import { WeatherStrategy } from './WeatherStrategy.js';
 
-const MOCK_PROVIDER_7_DAY_FORECAST = [
+const MOCK_PROVIDER_15_DAY_FORECAST = [
     { date: '2026-12-03', tempMax: 24, tempMin: 14, temperature: 22.5, conditions: 'Partly Cloudy', humidity: 55, precipProb: 20, windSpeed: 16, uvIndex: 6 },
     { date: '2026-12-04', tempMax: 26, tempMin: 15, temperature: 24.0, conditions: 'Sunny', humidity: 48, precipProb: 10, windSpeed: 12, uvIndex: 8 },
     { date: '2026-12-05', tempMax: 21, tempMin: 13, temperature: 18.5, conditions: 'Light Rain', humidity: 72, precipProb: 80, windSpeed: 24, uvIndex: 3 },
@@ -38,7 +38,7 @@ export class MockWeatherProvider extends WeatherStrategy {
             humidity: 55,
             windSpeed: 0.3,
             uvIndex: 10,
-            forecast: MOCK_PROVIDER_7_DAY_FORECAST.slice(0, days),
+            forecast: MOCK_PROVIDER_15_DAY_FORECAST.slice(0, days),
             provider: 'mock',
         };
     }
