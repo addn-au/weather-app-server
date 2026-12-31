@@ -1,4 +1,4 @@
-import { WeatherApiError } from './errors/WeatherApiError.js';
+import { WeatherApiError } from '../../errors/WeatherApiError.js';
 
 /**
  * Parses and validates the "days" query parameter.
