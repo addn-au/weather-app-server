@@ -26,13 +26,13 @@ describe('Weather API Integration Tests', () => {
     vi.restoreAllMocks();
   });
 
-  it('GET /api/weather/:city fetches from provider first, then serves from cache on repeat requests', async () => {
+  it('GET /api/v1/weather/:city fetches from provider first, then serves from cache on repeat requests', async () => {
     const getWeatherSpy = vi.spyOn(provider, 'getWeather');
 
     // 1. First request -> cache miss -> fetches from provider
     const firstResponse = await app.inject({
       method: 'GET',
-      url: '/api/weather/Melbourne',
+      url: '/api/v1/weather/Melbourne',
     });
 
     expect(firstResponse.statusCode).toBe(200);
@@ -50,7 +50,7 @@ describe('Weather API Integration Tests', () => {
     // 2. Second request (even with different casing/whitespace) -> cache hit
     const secondResponse = await app.inject({
       method: 'GET',
-      url: '/api/weather/%20melbourne%20',
+      url: '/api/v1/weather/%20melbourne%20',
     });
 
     expect(secondResponse.statusCode).toBe(200);
@@ -63,19 +63,19 @@ describe('Weather API Integration Tests', () => {
     expect(getWeatherSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('GET /api/weather/:city?days=7 returns a 7-day forecast and caches separately from 1-day requests', async () => {
+  it('GET /api/v1/weather/:city?days=7 returns a 7-day forecast and caches separately from 1-day requests', async () => {
     const getWeatherSpy = vi.spyOn(provider, 'getWeather');
 
     // Populate 1-day cache first
     await app.inject({
       method: 'GET',
-      url: '/api/weather/Melbourne',
+      url: '/api/v1/weather/Melbourne',
     });
 
     // Request 7-day forecast -> should NOT collide with 1-day cache
     const sevenDayResponse = await app.inject({
       method: 'GET',
-      url: '/api/weather/Melbourne?days=7',
+      url: '/api/v1/weather/Melbourne?days=7',
     });
 
     expect(sevenDayResponse.statusCode).toBe(200);
@@ -97,18 +97,47 @@ describe('Weather API Integration Tests', () => {
     expect(getWeatherSpy).toHaveBeenLastCalledWith('Melbourne', 7);
   });
 
-  it.each(['0', '8', '-1', '3.5', 'abc'])(
+  it('supports temporary legacy alias GET /api/weather/:city and shares cache with v1', async () => {
+    const getWeatherSpy = vi.spyOn(provider, 'getWeather');
+
+    // 1. Call legacy unversioned alias -> fetches from provider and caches
+    const legacyResponse = await app.inject({
+      method: 'GET',
+      url: '/api/weather/Melbourne?days=7',
+    });
+
+    expect(legacyResponse.statusCode).toBe(200);
+    const legacyBody = legacyResponse.json();
+    expect(legacyBody.source).toBe('provider');
+    expect(legacyBody.data.forecast).toHaveLength(7);
+    expect(getWeatherSpy).toHaveBeenCalledTimes(1);
+
+    // 2. Call versioned /api/v1 route for the same city & days -> served from shared cache
+    const v1Response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/weather/Melbourne?days=7',
+    });
+
+    expect(v1Response.statusCode).toBe(200);
+    expect(v1Response.json()).toEqual({
+      source: 'cache',
+      data: legacyBody.data,
+    });
+    expect(getWeatherSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['0', '16', '-1', '3.5', 'abc'])(
     'returns 400 BAD_REQUEST when days query parameter is invalid (%s)',
     async (invalidDays) => {
       const response = await app.inject({
         method: 'GET',
-        url: `/api/weather/Melbourne?days=${invalidDays}`,
+        url: `/api/v1/weather/Melbourne?days=${invalidDays}`,
       });
 
       expect(response.statusCode).toBe(400);
       expect(response.json()).toEqual({
         error: 'BAD_REQUEST',
-        message: 'Query parameter "days" must be an integer between 1 and 7',
+        message: 'Query parameter "days" must be an integer between 1 and 15',
       });
     }
   );
@@ -117,7 +146,7 @@ describe('Weather API Integration Tests', () => {
     // %20 decodes to ' ', which reaches the route handler and triggers city.trim() === ''
     const response = await app.inject({
       method: 'GET',
-      url: '/api/weather/%20',
+      url: '/api/v1/weather/%20',
     });
 
     expect(response.statusCode).toBe(400);
@@ -134,7 +163,7 @@ describe('Weather API Integration Tests', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: '/api/weather/Atlantis',
+      url: '/api/v1/weather/Atlantis',
     });
 
     expect(response.statusCode).toBe(404);
@@ -154,13 +183,13 @@ describe('Weather API Integration Tests', () => {
 
     const response = await app.inject({
       method: 'GET',
-      url: '/api/weather/Sydney',
+      url: '/api/v1/weather/Sydney',
     });
 
     expect(response.statusCode).toBe(500);
     expect(response.json()).toEqual({
       error: 'INTERNAL_SERVER_ERROR',
-      message: 'An unexpected error occurred',
+      message: 'An unexpected error occurred while fetching weather data',
     });
   });
 });

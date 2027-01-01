@@ -14,7 +14,7 @@ describe('app.js Unit Tests', () => {
     app = buildApp({ weatherService: mockWeatherService });
   });
 
-  describe('GET /api/weather/:city - Valid Requests', () => {
+  describe('GET /api/v1/weather/:city - Valid Requests', () => {
     it('returns 200 OK with weather data when a valid city is provided', async () => {
       const mockPayload = {
         source: 'provider',
@@ -32,7 +32,7 @@ describe('app.js Unit Tests', () => {
 
       const response = await app.inject({
         method: 'GET',
-        url: '/api/weather/Melbourne',
+        url: '/api/v1/weather/Melbourne',
       });
 
       expect(response.statusCode).toBe(200);
@@ -41,28 +41,28 @@ describe('app.js Unit Tests', () => {
       expect(response.json()).toEqual(mockPayload);
     });
 
-    it('accepts valid "days" query parameters between 1 and 7', async () => {
+    it('accepts valid "days" query parameters between 1 and 15', async () => {
       mockWeatherService.fetchWeather.mockResolvedValue({ source: 'cache', data: {} });
 
-      for (const days of [1, 4, 7]) {
+      for (const days of [1, 4, 7, 15]) {
         const response = await app.inject({
           method: 'GET',
-          url: `/api/weather/Sydney?days=${days}`,
+          url: `/api/v1/weather/Sydney?days=${days}`,
         });
 
         expect(response.statusCode).toBe(200);
       }
 
-      expect(mockWeatherService.fetchWeather).toHaveBeenCalledTimes(3);
+      expect(mockWeatherService.fetchWeather).toHaveBeenCalledTimes(4);
     });
   });
 
-  describe('GET /api/weather/:city - Input Validation (400)', () => {
+  describe('GET /api/v1/weather/:city - Input Validation (400)', () => {
     it('returns 400 BAD_REQUEST when the city parameter is empty or whitespace', async () => {
       // URL-encoded space (%20) triggers the `city.trim() === ''` check in app.js
       const response = await app.inject({
         method: 'GET',
-        url: '/api/weather/%20%20',
+        url: '/api/v1/weather/%20%20',
       });
 
       expect(response.statusCode).toBe(400);
@@ -73,7 +73,7 @@ describe('app.js Unit Tests', () => {
       expect(mockWeatherService.fetchWeather).not.toHaveBeenCalled();
     });
 
-    it.each(['0', '8', '-1', '3.5', 'abc', ''])(
+    it.each(['0', '16', '-1', '3.5', 'abc', ''])(
       'returns 400 when "days" query parameter is invalid ("%s")',
       async (invalidDays) => {
         const response = await app.inject({
@@ -84,11 +84,31 @@ describe('app.js Unit Tests', () => {
         expect(response.statusCode).toBe(400);
         expect(response.json()).toEqual({
           error: 'BAD_REQUEST',
-          message: 'Query parameter "days" must be an integer between 1 and 7',
+          message: 'Query parameter "days" must be an integer between 1 and 15',
         });
         expect(mockWeatherService.fetchWeather).not.toHaveBeenCalled();
       }
     );
+  });
+
+  describe('GET /api/weather/:city - Legacy Alias', () => {
+    it('forwards requests to the v1 weather route handler', async () => {
+      const mockPayload = {
+        source: 'cache',
+        data: { city: 'Melbourne', temperature: 22 },
+      };
+      mockWeatherService.fetchWeather.mockResolvedValueOnce(mockPayload);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/api/weather/Melbourne?days=7',
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual(mockPayload);
+      expect(mockWeatherService.fetchWeather).toHaveBeenCalledTimes(1);
+      expect(mockWeatherService.fetchWeather).toHaveBeenCalledWith('Melbourne', 7);
+    });
   });
 
   describe('Centralized Error Handler', () => {
@@ -108,7 +128,7 @@ describe('app.js Unit Tests', () => {
 
       const response = await app.inject({
         method: 'GET',
-        url: '/api/weather/Melbourne',
+        url: '/api/v1/weather/Melbourne',
       });
 
       expect(response.statusCode).toBe(statusCode);
@@ -125,20 +145,20 @@ describe('app.js Unit Tests', () => {
 
       const response = await app.inject({
         method: 'GET',
-        url: '/api/weather/Melbourne',
+        url: '/api/v1/weather/Melbourne',
       });
 
       expect(response.statusCode).toBe(500);
       expect(response.json()).toEqual({
         error: 'INTERNAL_SERVER_ERROR',
-        message: 'An unexpected error occurred',
+        message: 'An unexpected error occurred while fetching weather data',
       });
     });
 
     it('returns 404 when requesting an undefined route', async () => {
       const response = await app.inject({
         method: 'GET',
-        url: '/api/invalid-route',
+        url: '/api/v1/invalid-route',
       });
 
       expect(response.statusCode).toBe(404);

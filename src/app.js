@@ -1,4 +1,5 @@
 import Fastify from 'fastify';
+import weatherRoutesV1 from './routes/v1/weather.js';
 import { WeatherApiError } from './errors/WeatherApiError.js';
 
 /**
@@ -25,24 +26,28 @@ function parseDays(rawDays) {
  * @returns {FastifyInstance} The configured Fastify instance.
  */
 export function buildApp({ weatherService }) {
+    if (!weatherService) {
+        throw new Error('weatherService dependency is required to build the app');
+    }
     const app = Fastify({ logger: true });
 
     /**
-     * Route to fetch weather data for a given city.
-     * @route GET /api/weather/:city
-     * @param {string} city - The name of the city for which to fetch weather data.
-     * @query {number} days - The number of days of forecast data to retrieve.
-     * @returns {Promise<Object>} A promise resolving to an object containing the source of the data ('cache' or 'provider') and the weather data itself.
+     * Mounts the v1 weather routes under the /api/v1 prefix.
+     * @see weatherRoutesV1 for the actual route definitions.
      */
-    app.get('/api/weather/:city', async (request, reply) => {
-        const { city } = request.params;
-        if (!city || city.trim() === '') {
-            throw new WeatherApiError('City parameter is required', 400, 'BAD_REQUEST');
-        }
+    app.register(weatherRoutesV1, {
+        prefix: '/api/v1',
+        weatherService,
+    });
 
-        const days = parseDays(request.query.days);
-        const result = await weatherService.fetchWeather(city, days);
-        return reply.code(200).send(result);
+    /**
+    * Temporary legacy alias for v1 weather routes.
+    * This allows clients to access the v1 weather routes under the /api prefix. -> GET /api/weather/:city
+    * @see weatherRoutesV1 for the actual route definitions.
+    */
+    app.register(weatherRoutesV1, {
+        prefix: '/api',
+        weatherService,
     });
 
     /**
