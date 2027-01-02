@@ -1,3 +1,4 @@
+
 # Weather API Server
 
 A lightweight, provider-agnostic Node.js and Fastify microservice that proxies weather forecasts from configurable 3rd-party weather APIs, normalizes responses into a unified schema, and caches results in memory to minimize external API calls and latency.
@@ -10,7 +11,7 @@ A lightweight, provider-agnostic Node.js and Fastify microservice that proxies w
 * **Web Framework:** Fastify v5
 * **Caching:** `node-cache` (in-memory TTL caching)
 * **Design Patterns:**
-  * **Strategy Pattern:** `WeatherStrategy` defines a standard contract (`getWeather`, `getWeatherByCoords`), allowing interchangeable weather providers without altering routes or caching logic.
+  * **Strategy Pattern:** `WeatherStrategy` defines a standard contract (`getWeather`), allowing interchangeable weather providers without altering routes or caching logic.
   * **Factory Pattern:** `WeatherProviderFactory` instantiates the active weather strategy based on environment configuration.
   * **Dependency Injection:** `buildApp({ weatherService })` decouples HTTP routing from service and provider instances for clean testing and flexible hosting.
 * **Testing Framework:** Vitest v5 (`app.inject` route testing, unit tests, and integration tests)
@@ -24,16 +25,21 @@ server/
 ├── src/
 │   ├── errors/
 │   │   └── WeatherApiError.js         # Standardized HTTP & upstream provider error class
-│   ├── factories/
-│   │   └── WeatherProviderFactory.js  # Instantiates the configured weather provider strategy
 │   ├── providers/
+│   │   ├── WeatherProviderFactory.js  # Instantiates the configured weather provider strategy
 │   │   ├── WeatherStrategy.js         # Base strategy contract for weather providers
 │   │   └── <ProviderName>Provider.js  # Concrete 3rd-party weather API adapters
+│   ├── routes/
+│   │   └── v1/
+│   │       └── weather.js             # Versioned v1 Fastify weather route plugin
 │   ├── services/
 │   │   └── WeatherService.js          # Cache lookup, TTL management, and provider orchestration
-│   ├── app.js                         # Fastify app factory (buildApp) and route definitions
+│   ├── tests/
+│   │   ├── unit/                      # Isolated unit tests (app, routes, services, providers)
+│   │   └── integration/               # End-to-end integration tests with Fastify & node-cache
+│   ├── app.js                         # Fastify app factory (buildApp) and route prefix mounting
 │   └── server.js                      # Local HTTP server entry point (app.listen)
-├── tests/                             # End-to-end integration tests
+├── CHANGELOG.md                       # Release history and semantic version notes
 ├── package.json
 └── .env.example                       # Environment variable template
 ```
@@ -88,32 +94,34 @@ The server will start on `http://0.0.0.0:3000` (or the configured `PORT`).
 To add support for another 3rd-party weather API:
 
 1. Create a new class in `src/providers/` extending `WeatherStrategy`.
-2. Implement `getWeather(city, days)` and `getWeatherByCoords(lat, lon, days)`, mapping upstream errors to `WeatherApiError` and normalizing the response to the standard schema below.
+2. Implement `getWeather(city, days)`, mapping upstream errors to `WeatherApiError` and normalizing the response to the standard schema below.
 3. Register the new provider key in `WeatherProviderFactory.js`.
 
 ---
 
 ## API Reference
 
-### `GET /api/weather`
+### `GET /api/v1/weather/:city`
 
 Retrieves normalized current weather conditions and a multi-day metric forecast for a location specified by **city name** or a **`"lat,lon"` coordinate string**.
 
-#### Query Parameters
+*(Note: A temporary backward-compatible alias at `GET /api/weather/:city` is currently active during client migration.)*
 
-| Parameter | Type | Required | Default | Description |
-| :--- | :--- | :--- | :--- | :--- |
-| `city` | `string` | Yes | — | City name (e.g., `Melbourne`, `London,UK`) or geographic coordinates formatted as `"lat,lon"` (e.g., `-37.8136,144.9631`). |
-| `days` | `number` | No | `1` | Number of forecast days to return. |
+#### Path & Query Parameters
+
+| Parameter | Location | Type | Required | Default | Description |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `city` | Path | `string` | Yes | — | URL-encoded city name (e.g., `Melbourne`, `London,UK`) or geographic coordinates formatted as `"lat,lon"` (e.g., `-37.8136,144.9631`). |
+| `days` | Query | `number` | No | `1` | Number of forecast days to return (integer between `1` and `15`). |
 
 #### Example Requests
 
 ```bash
 # By city name (default 1-day forecast)
-curl "http://localhost:3000/api/weather?city=Melbourne"
+curl "http://localhost:3000/api/v1/weather/Melbourne"
 
-# By geographic coordinates passed via the city parameter with a 7-day forecast
-curl "http://localhost:3000/api/weather?city=-37.8136,144.9631&days=7"
+# By geographic coordinates with a 7-day forecast
+curl "http://localhost:3000/api/v1/weather/-37.8136,144.9631?days=7"
 ```
 
 #### Normalized Success Response (`200 OK`)
@@ -127,16 +135,18 @@ curl "http://localhost:3000/api/weather?city=-37.8136,144.9631&days=7"
     "temperature": 21.5,
     "conditions": "Partially cloudy",
     "humidity": 52,
+    "precipProb": 10,
     "windSpeed": 14.8,
     "uvIndex": 6,
     "forecast": [
       {
-        "date": "2026-12-28",
+        "date": "2027-01-02",
         "tempMax": 24.0,
         "tempMin": 13.5,
         "temperature": 19.2,
         "conditions": "Partially cloudy",
         "humidity": 54,
+        "precipProb": 10,
         "windSpeed": 15.0,
         "uvIndex": 7
       }
@@ -151,12 +161,19 @@ curl "http://localhost:3000/api/weather?city=-37.8136,144.9631&days=7"
 
 | Status Code | Error Code | Cause |
 | :--- | :--- | :--- |
-| `400` | `BAD_REQUEST` | Missing location parameters, invalid coordinates, or malformed request. |
+| `400` | `BAD_REQUEST` | Blank `city` parameter, or `days` is not an integer between `1` and `15`. |
 | `401` | `UNAUTHORIZED` | Invalid or missing upstream provider API key. |
 | `404` | `NOT_FOUND` | Requested location or upstream endpoint was not found. |
 | `429` | `TOO_MANY_REQUESTS` | Upstream provider API rate limit exceeded. |
+| `500` | `INTERNAL_SERVER_ERROR` | Unexpected internal server error. |
 | `502` | `BAD_GATEWAY` | Network failure communicating with the upstream provider. |
 | `504` | `GATEWAY_TIMEOUT` | Upstream request exceeded the configured timeout limit. |
+
+---
+
+## Versioning & Releases
+
+This project follows [Semantic Versioning](https://semver.org) (`SemVer`) for codebase releases alongside URL path versioning (`/api/v1/...`) for HTTP endpoints. See [CHANGELOG.md](./CHANGELOG.md) for release history.
 
 ---
 
